@@ -8,7 +8,7 @@
       ansible.builtin.get_url:
         url: https://get.k3s.io
         dest: /tmp/install-k3s.sh
-        mode: +x
+        mode: "0755"
 
     - name: Instala o k3s pelo arquivo
       ansible.builtin.command: /tmp/install-k3s.sh
@@ -25,7 +25,7 @@
         msg: "O status do k3s é {{ registro_k3s.stdout_lines }}"
 
     - name: Verifica os nodes do k3s
-      ansible.builtin.command: k3s kubectl get nodes
+      ansible.builtin.command: k3s kubectl get nodes -o wide
       register: nodes_k3s
       changed_when: false
 
@@ -37,6 +37,7 @@
       ansible.builtin.command: cat /var/lib/rancher/k3s/server/node-token
       register: token_k3s
       changed_when: false
+      no_log: true # sem retorno no console como log
 
 # ------------------------ AGENTES ------------------------
 
@@ -44,22 +45,42 @@
   hosts: agentes
   become: true
   tasks:
-    - name: Retorna o token aplicado
-      ansible.builtin.debug:
-        var: token_k3s.stdout_lines
+    - name: Verifica se o token está disponível para uso
+      ansible.builtin.assert:
+        that: hostvars[groups['server'][0]].token_k3s.stdout | length > 0
+        fail_msg: "Token do server não está disponível"
+        success_msg: "Token disponível, prosseguindo na configuração..."
 
     - name: Recupera arquivo do k3s
       ansible.builtin.get_url:
         url: https://get.k3s.io
         dest: /tmp/install-k3s.sh
-        mode: +x
+        mode: "0755"
 
-    # AJUSTAR A CONEXÃO DO AGENTE COM O SERVIDOR
     - name: Faz a conexão no servidor do control plane
-      ansible.builtin.shell: /tmp/install-k3s.sh | K3S_URL=https://192.168.100.50:6443 K3S_TOKEN={{ hostvars[groups['server'][0]].token_k3s.stdout}} sh -
-      register: token_conexao
+      ansible.builtin.command: /tmp/install-k3s.sh
+      environment:
+        K3S_URL: https://192.168.100.50:6443
+        K3S_TOKEN: "{{ hostvars[groups['server'][0]].token_k3s.stdout }}"
+      args:
+        creates: /usr/local/bin/k3s-agent-uninstall.sh
+      register: install_agent
+      no_log: true # sem retorno no console como log
+
+    # VERIFICA CONEXÃO ENTRE O AGENTE E O SERVER
+    - name: Aguarda o node ficar como Ready dentro do cluster
+      ansible.builtin.command: >
+        k3s kubectl wait --for=condition=Ready
+        node/{{ ansible_facts["hostname"] }} --timeout=120s
+      delegate_to: "{{ groups['server'][0] }}" # executa no server
       changed_when: false
 
-    - name: Verifica se a conexão funcionou
+    - name: Verifica os nodes do k3s
+      ansible.builtin.command: k3s kubectl get nodes -o wide
+      delegate_to: "{{ groups['server'][0] }}" # executa no server
+      register: nodes_cluster
+      changed_when: false
+
+    - name: Exibe os nodes
       ansible.builtin.debug:
-        var: token_conexao.stdout_lines
+        var: nodes_cluster.stdout_lines

@@ -1,6 +1,6 @@
 #cloud-config
-hostname: k8s-master
-fqdn: k8s-master.k8s.local
+hostname: ${hostname}
+fqdn: ${hostname}.k8s.local
 
 users:
   - name: ${user}
@@ -14,7 +14,7 @@ chpasswd:
   expire: false
   users:
     - name: ${user}
-      password: ${password}
+      password: "${password}"
       type: text
 
 package_update: true

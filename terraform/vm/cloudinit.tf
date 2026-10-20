@@ -7,6 +7,7 @@ locals {
       EOF
       name_cloud_disk = "k8s-cloudinit-server"
       name_volume     = "k8s-cloudinit-server.iso"
+      hostname        = "k8s-master"
     }
     "agente" = {
       meta_data       = <<-EOF
@@ -15,6 +16,7 @@ locals {
       EOF
       name_cloud_disk = "k8s-cloudinit-worker"
       name_volume     = "k8s-cloudinit-worker.iso"
+      hostname        = "k8s-worker"
     }
   }
 }
@@ -26,6 +28,7 @@ resource "libvirt_cloudinit_disk" "k8s_init" {
   meta_data = each.value.meta_data
 
   user_data = templatefile("${path.module}/cloud-init/user-data.yaml", {
+    hostname = each.value.hostname
     user     = var.vm_user
     password = var.vm_password
     ssh_key  = trimspace(file(pathexpand(var.ssh_public_key_path)))
