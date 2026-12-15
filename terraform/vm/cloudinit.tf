@@ -18,6 +18,15 @@ locals {
       name_volume     = "k8s-cloudinit-worker.iso"
       hostname        = "k8s-worker"
     }
+    "redis" = {
+      meta_data       = <<-EOF
+        instance-id: vm-redis
+        local-hostname: vm-redis
+      EOF
+      name_cloud_disk = "vm-redis"
+      name_volume     = "vm-redis.iso"
+      hostname        = "redis"
+    }
   }
 }
 

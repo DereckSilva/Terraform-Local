@@ -6,6 +6,7 @@ locals {
       file_disk    = libvirt_volume.store_base["server"].path
       file_cdroom  = libvirt_volume.k8s_init["server"].path
       name_network = libvirt_network.vm-network.name
+      memory       = 2000
     }
     "agente" = {
       name         = "ubunutu-cluster-vm-worker"
@@ -13,6 +14,15 @@ locals {
       file_disk    = libvirt_volume.store_base["agente"].path
       file_cdroom  = libvirt_volume.k8s_init["agente"].path
       name_network = libvirt_network.vm-network.name
+      memory       = 4000
+    }
+    "redis" = {
+      name         = "ubunutu-cluster-vm-redis"
+      address      = "52:54:00:00:00:30"
+      file_disk    = libvirt_volume.store_base["redis"].path
+      file_cdroom  = libvirt_volume.k8s_init["redis"].path
+      name_network = libvirt_network.vm-network.name
+      memory       = 1000
     }
   }
 }
@@ -20,7 +30,7 @@ locals {
 resource "libvirt_domain" "ubunutu-vm-k8s" {
   for_each    = local.vms
   name        = each.value.name
-  memory      = each.key == "server" ? 3072 : 2048 # master 3GB, worker 2GB
+  memory      = each.value.memory
   memory_unit = "MiB"
   vcpu        = 2
   type        = "kvm"

@@ -1,7 +1,7 @@
 #!/bin/bash
 
 USUARIO=dereck
-IPS=("192.168.100.50" "192.168.100.60")
+IPS=("192.168.100.50" "192.168.100.60" "192.168.100.70")
 
 # remove hosts antigos para os ips
 for IP in "${IPS[@]}"; do

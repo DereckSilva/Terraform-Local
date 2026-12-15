@@ -31,6 +31,12 @@ resource "libvirt_network" "vm-network" {
         hostnames = [{
           hostname = "api-worker.k8s.local"
         }]
+      },
+      {
+        ip = "192.168.100.70"
+        hostnames = [{
+          hostname = "vm-redis.k8s.local"
+        }]
       }
     ]
   }
@@ -48,6 +54,7 @@ resource "libvirt_network" "vm-network" {
       hosts = [
         { mac = "52:54:00:00:00:10", name = "k8s-master", ip = "192.168.100.50" },
         { mac = "52:54:00:00:00:20", name = "k8s-worker", ip = "192.168.100.60" },
+        { mac = "52:54:00:00:00:30", name = "vm-redis", ip = "192.168.100.70" },
       ]
     }
   }]

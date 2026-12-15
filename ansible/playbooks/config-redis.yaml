@@ -1,0 +1,32 @@
+- name: Configuração do Redis
+  hosts: redis
+  become: true # roda como root dentro da vm
+  tasks:
+    - name: Instala o redis
+      ansible.builtin.apt:
+        name: redis-server
+        state: present
+        update_cache: true
+
+    - name: Verifica instalação do Redis
+      ansible.builtin.command: redis-cli --version
+      register: redis_version
+      changed_when: false # não tem alteração de sistema
+
+    - name: Exibe versão do versão
+      ansible.builtin.debug:
+        msg: "A versão do redis é {{ redis_version.stdout_lines }}"
+
+    - name: Altera o conteúdo do arquivo de configuração do redis
+      ansible.builtin.lineinfile:
+        path: /etc/redis/redis.conf
+        regexp: '^#?\s*bind\s'
+        line: "bind 127.0.0.1 {{ ansible_host | default(inventory_hostname) }}"
+        backup: true
+      notify: Reinicia redis
+
+  handlers:
+    - name: Reinicia redis
+      ansible.builtin.service:
+        name: redis-server
+        state: restarted

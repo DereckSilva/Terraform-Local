@@ -1,0 +1,18 @@
+- name: Liberação de portas para os workers
+  hosts: redis
+  become: true
+  tasks:
+
+    - name: Configuração de acesso a porta do redis para acesso ao cache
+      community.general.ufw:
+        rule: allow
+        protocol: tcp
+        port: 6379
+        src: "{{ groups['agentes'][0] }}"
+
+    - name: Configuraçãode acesso a porta via ssh
+      community.general.ufw:
+        rule: allow
+        protocol: tcp
+        port: 22
+        src: "{{ groups['agentes'][0] }}"
