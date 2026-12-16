@@ -16,3 +16,41 @@
         protocol: tcp
         port: 22
         src: "{{ groups['agentes'][0] }}"
+
+- name: Liberação de portas dentro do control plane
+  hosts: server
+  become: true
+  tasks:
+
+    - name: Configuração de acesso a porta da api-server
+      community.general.ufw:
+        rule: allow
+        protocol: tcp
+        port: 6443
+        src: "{{ groups['agentes'][0] }}"
+
+    - name: Configuração de acesso a porta da VXLAN
+      community.general.ufw:
+        rule: allow
+        protocol: udp
+        port: 8472
+        src: "{{ groups['agentes'][0] }}"
+
+- name: Configuração de acesso de porta dentro do worker
+  hosts: agentes
+  become: true
+  tasks:
+
+    - name: Configuração de acesso a porta do kubelet
+      community.general.ufw:
+        rule: allow
+        protocol: tcp
+        port: 10250
+        src: "{{ groups['server'][0] }}"
+
+    - name: Configuração de acesso a porta da VXLAN
+      community.general.ufw:
+        rule: allow
+        protocol: udp
+        port: 8472
+        src: "{{ groups['server'][0] }}"
