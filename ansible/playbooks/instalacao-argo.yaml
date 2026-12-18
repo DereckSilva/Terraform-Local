@@ -1,0 +1,38 @@
+- name: Instala o Argo-CD no control plane
+  hosts: server
+  become: true
+  tasks:
+    - name: Verifica se o namespace do Argo-CD está criado no control plane
+      ansible.builtin.command: k3s kubectl get namespace argocd
+      register: namespace_argo
+      failed_when: false
+      changed_when: false
+
+    - name: Caso não esteja criado o comando é executado para ser explicado
+      ansible.builtin.command: k3s kubectl create namespace argocd
+      register: namespace_criado
+      when: namespace_argo.rc != 0
+
+    - name: Verificar se o namespace foi criado
+      ansible.builtin.debug:
+        var: namespace_criado.stdout_lines
+      when: namespace_criado is changed
+
+    - name: Busca o arquivo de instalação dos CRDs do Argo-CD
+      ansible.builtin.get_url:
+        url: https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+        dest: /tmp/install-argocd.yaml
+        mode: "0644"
+
+    - name: Realiza o apply dos recursos do Argo-CD e os CRDs dentro do control plane
+      ansible.builtin.command: k3s kubectl apply -n argocd --server-side --force-conflicts -f /tmp/install-argocd.yaml
+      changed_when: false
+
+    - name: Verifica pods dentro do cluster via namespace do Argo-CD
+      ansible.builtin.command: k3s kubectl get pods,svc,deployments -n argocd -o wide
+      register: servicos_argo
+      changed_when: false
+
+    - name: Recupera os valores dos servicos do Argo-CD
+      ansible.builtin.debug:
+        var: servicos_argo.stdout_lines
