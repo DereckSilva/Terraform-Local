@@ -22,12 +22,11 @@ Infraestrutura **100% local** para estudar DevOps na prática: provisionamento c
 | Camada | Ferramenta | Papel |
 |---|---|---|
 | Virtualização | [KVM/libvirt](https://libvirt.org/), [VirtualBox](https://www.virtualbox.org/) ou [Multipass](https://multipass.run/) | Hospeda a VM onde o cluster roda |
-| IaC | [Terraform](https://developer.hashicorp.com/terraform) | Cria a VM e provisiona namespaces, Helm releases e recursos base |
+| IaC | [Terraform](https://developer.hashicorp.com/terraform) | Cria a VM e provisiona os recursos base |
 | Sistema da VM | Ubuntu Server (cloud-init) | SO da VM, configurado no primeiro boot (usuário, chave SSH, pacotes) |
-| Configuração | [Ansible](https://docs.ansible.com/) | Configura as VMs depois do boot e instala o k3s no server e nos agentes |
+| Configuração | [Ansible](https://docs.ansible.com/) | Configura as VMs depois do boot, instala o k3s no server e nos agentes e instala o Argo CD no control plane |
 | Cluster | [k3s](https://k3s.io/) | Kubernetes leve instalado dentro da VM |
-| Pacotes | [Helm](https://helm.sh/) | Instalação de charts |
-| GitOps | [Argo CD](https://argo-cd.readthedocs.io/) | Sincroniza as aplicações a partir deste repositório |
+| GitOps | [Argo CD](https://argo-cd.readthedocs.io/) | Sincroniza as aplicações a partir do repositório [k8s-gitops](https://github.com/DereckSilva/k8s-gitops) |
 | Ingress | Traefik (padrão do k3s) / NGINX Ingress | Exposição de serviços |
 | TLS | [cert-manager](https://cert-manager.io/) | Certificados (self-signed / CA local) |
 | Métricas | [Prometheus](https://prometheus.io/) + [Grafana](https://grafana.com/) (kube-prometheus-stack) | Coleta e dashboards |
@@ -44,7 +43,7 @@ Infraestrutura **100% local** para estudar DevOps na prática: provisionamento c
 ```
 ┌────────────────────────── Máquina local (host) ──────────────────────────┐
 │                                                                           │
-│   Terraform · Ansible · kubectl · helm · ssh                              │
+│   Terraform · Ansible · kubectl · ssh                                     │
 │        │                                                                  │
 │        │ cria a VM / SSH (Ansible) / API do Kubernetes (6443)             │
 │        ▼                                                                  │
@@ -70,8 +69,8 @@ Infraestrutura **100% local** para estudar DevOps na prática: provisionamento c
 2. No primeiro boot, o cloud-init cria o usuário, libera a chave SSH e instala os pacotes básicos.
 3. O **Ansible** se conecta à VM por SSH (hosts do `inventory.ini`) e instala o k3s com o playbook `install-k3s.yaml`: primeiro no server (control plane), depois nos agentes (workers).
 4. O host acessa o cluster pelo **kubeconfig** copiado da VM.
-5. O Terraform (providers `kubernetes`/`helm`) instala os componentes base: Argo CD, cert-manager e ingress.
-6. O Argo CD lê os manifests deste repositório e sincroniza as aplicações (padrão *App of Apps*).
+5. O **Ansible** instala o Argo CD no control plane com o playbook `instalacao-argo.yaml` (namespace `argocd` + manifests oficiais). Os demais componentes base (cert-manager, ingress) ainda serão definidos.
+6. O Argo CD lê os manifests do repositório [k8s-gitops](https://github.com/DereckSilva/k8s-gitops) e sincroniza as aplicações (padrão *App of Apps*).
 7. A stack de observabilidade coleta métricas, logs e traces do cluster e das aplicações.
 
 ---
@@ -107,21 +106,20 @@ Todo o laboratório roda dentro de uma VM criada na máquina local. Assim o host
 .
 ├── terraform/
 │   ├── modules/
-│   │   ├── vm/             # Criação da VM (disco, rede, cloud-init)
-│   │   └── helm-release/   # Releases Helm reutilizáveis
+│   │   └── vm/             # Criação da VM (disco, rede, cloud-init)
 │   ├── environments/
 │   │   └── local/          # Configuração do ambiente local
 │   └── README.md
 ├── cloud-init/             # Templates de user-data da VM
 ├── ansible/
-│   ├── inventory.ini       # Hosts gerenciados (grupos server e agentes)
-│   ├── playhooks/
-│   │   └── install-k3s.yaml  # Playbook que instala o k3s no server e nos agentes
-│   └── README.md           # Comandos do Ansible usados no projeto
-├── kubernetes/
-│   ├── bootstrap/          # App of Apps do Argo CD
-│   ├── apps/               # Aplicações de exemplo
-│   └── platform/           # Ingress, cert-manager, secrets, policies
+│   ├── inventory.ini       # Hosts gerenciados (grupos server, agentes e redis)
+│   ├── playbooks/
+│   │   ├── install-k3s.yaml        # Instala o k3s no server e nos agentes
+│   │   ├── liberacao-porta.yaml    # Regras de firewall (ufw) entre as VMs
+│   │   ├── config-redis.yaml       # Instala e configura o Redis
+│   │   └── instalacao-argo.yaml    # Instala o Argo CD no control plane
+│   └── scripts/
+│       └── conexao.sh      # Registra as chaves SSH e testa a conexão com as VMs
 ├── observability/
 │   ├── prometheus/
 │   ├── grafana/            # Dashboards e datasources
@@ -132,6 +130,8 @@ Todo o laboratório roda dentro de uma VM criada na máquina local. Assim o host
 └── README.md
 ```
 
+> Os manifests do Kubernetes (App of Apps, aplicações e plataforma) ficam no repositório [k8s-gitops](https://github.com/DereckSilva/k8s-gitops), lido pelo Argo CD.
+>
 > A estrutura vai mudar conforme o laboratório evoluir.
 
 ---
@@ -145,7 +145,6 @@ Todo o laboratório roda dentro de uma VM criada na máquina local. Assim o host
 - [Terraform](https://developer.hashicorp.com/terraform/install) >= 1.5
 - [Ansible](https://docs.ansible.com/ansible/latest/installation_guide/intro_installation.html)
 - [kubectl](https://kubernetes.io/docs/tasks/tools/)
-- [Helm](https://helm.sh/docs/intro/install/) >= 3
 - Cliente SSH e um par de chaves (`ssh-keygen -t ed25519`)
 - [Argo CD CLI](https://argo-cd.readthedocs.io/en/stable/cli_installation/) (opcional)
 
@@ -155,10 +154,10 @@ Todo o laboratório roda dentro de uma VM criada na máquina local. Assim o host
 
 ## Boas práticas adotadas
 
-- Nada é aplicado manualmente no cluster: o que existe vem do Terraform ou do Argo CD.
+- Nada é aplicado manualmente no cluster: o que existe vem do Terraform, do Ansible ou do Argo CD.
 - A VM é descartável: qualquer configuração dela fica no cloud-init/Terraform/Ansible, nunca feita à mão.
 - `terraform.tfstate`, arquivos `*.tfvars` com dados sensíveis, chaves SSH e kubeconfigs **não** vão para o Git.
-- Versões de providers, charts e imagens sempre fixadas.
+- Versões de providers e imagens sempre fixadas.
 - Mudanças passam por `terraform fmt`, `terraform validate` e `terraform plan` antes do `apply`.
 
 ---
