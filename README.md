@@ -33,12 +33,22 @@ Infraestrutura **100% local** para estudar DevOps na prática: provisionamento c
 | Logs | [Loki](https://grafana.com/oss/loki/) + Promtail / Grafana Alloy | Agregação de logs |
 | Traces | [Tempo](https://grafana.com/oss/tempo/) / [OpenTelemetry Collector](https://opentelemetry.io/) | Tracing distribuído |
 | Alertas | Alertmanager | Regras e notificações |
-| Segredos | [Sealed Secrets](https://github.com/bitnami-labs/sealed-secrets) / External Secrets | Segredos versionados com segurança |
+| Segredos | [HashiCorp Vault](https://developer.hashicorp.com/vault/docs) | Armazenamento de segredos e integração planejada com o cluster |
 | Extras (opcional) | Argo Rollouts, Kyverno, MetalLB, Velero | Deploy progressivo, policies, LoadBalancer, backup |
 
 ---
 
 ## Arquitetura
+
+O laboratório é composto por três repositórios que atuam em conjunto.
+
+| Repositório | Responsabilidade |
+|---|---|
+| **Terraform-Local** (este) | Provisionamento da infraestrutura local, instalação do k3s e do Argo CD. |
+| [k8s-gitops](https://github.com/DereckSilva/k8s-gitops) | Manifests Kubernetes e estado desejado do cluster. |
+| [kasugai-alert](https://github.com/DereckSilva/kasugai-alert) | Aplicação de estudo, testes, imagem Docker e pipeline do GitHub Actions. |
+
+O Kasugai Alert será a aplicação utilizada para praticar a entrega contínua no laboratório. O GitHub Actions publicará a imagem no Docker Hub e atualizará a versão no k8s-gitops. O Argo CD sincronizará os manifests no cluster provisionado por este repositório.
 
 ```
 ┌────────────────────────── Máquina local (host) ──────────────────────────┐
