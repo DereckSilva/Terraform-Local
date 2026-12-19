@@ -54,3 +54,25 @@
         protocol: udp
         port: 8472
         src: "{{ groups['server'][0] }}"
+
+- name: Gera a chave SSH no agente
+  hosts: agentes
+  become: true
+  tasks:
+
+    - name: Cria o par de chaves do usuário, se não existir
+      ansible.builtin.user:
+        name: "{{ ansible_user }}"
+        generate_ssh_key: true
+        ssh_key_type: ed25519
+        ssh_key_file: .ssh/id_ed25519
+      register: chave_agente
+
+- name: Libera a chave do agente no redis
+  hosts: redis
+  become: true
+  tasks:
+    - name: Adiciona a chave pública do agente no authorized_keys
+      ansible.posix.authorized_key:
+        user: "{{ ansible_user }}"
+        key: "{{ hostvars[groups['agentes'][0]].chave_agente.ssh_public_key }}"

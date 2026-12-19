@@ -51,7 +51,7 @@ resource "libvirt_volume" "k8s_init" {
 
   create = {
     content = {
-      url = each.key == "server" ? libvirt_cloudinit_disk.k8s_init["server"].path : libvirt_cloudinit_disk.k8s_init["agente"].path
+      url = libvirt_cloudinit_disk.k8s_init[each.key].path
     }
   }
 }
