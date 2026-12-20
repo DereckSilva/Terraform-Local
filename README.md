@@ -176,7 +176,7 @@ Todo o laboratório roda dentro de uma VM criada na máquina local. Assim o host
 
 O planejamento do projeto inteiro (infraestrutura, GitOps e aplicação) fica num único quadro:
 
-**[Kasugai Alert - quadro de entrega (GitHub Projects)](https://github.com/users/DereckSilva/projects/4)**
+**[Kasugai Alert - quadro de entrega (GitHub Projects)](https://github.com/users/DereckSilva/projects/4/views/4)**
 
 Cada tarefa é uma issue no repositório onde o trabalho acontece, com uma label de fase. A ordem de execução é definida pelas dependências **"blocked by"** de cada issue: uma tarefa só deve começar quando as issues que a bloqueiam estiverem fechadas.
 
