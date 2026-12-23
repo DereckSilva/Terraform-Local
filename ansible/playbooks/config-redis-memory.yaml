@@ -1,0 +1,32 @@
+- name: Realiza a configuração de memória persistente dentro do redis
+  hosts: redis
+  become: true
+  tasks:
+
+    - name: Habilita o appendonly dentro do redis.conf
+      ansible.builtin.lineinfile:
+        path: /etc/redis/redis.conf
+        regexp: "^#?{{ item.key }}\\s"
+        line: "{{ item.key }} {{ item.value }}"
+      loop:
+        - { key: "appendonly", value: "yes" }
+        - { key: "appendfsync", value: "everysec" }
+        - { key: "maxmemory", value: "512mb" }
+        - { key: "maxmemory-policy", value: "volatile-lru" }
+      notify: Reinicia redis
+
+    - name: Verifica a persistencia dentro do redis
+      ansible.builtin.command: redis-cli CONFIG GET appendonly
+      register: persistence
+      changed_when: false
+
+    - name: Exibe a persistencia do redis
+      ansible.builtin.debug:
+        var: persistence.stdout_lines
+      changed_when: false
+
+  handlers:
+    - name: Reinicia redis
+      ansible.builtin.service:
+        name: redis-server
+        state: restarted
