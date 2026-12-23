@@ -1,0 +1,48 @@
+name: 'Terraform'
+
+on:
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    name: 'Terraform'
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 2
+
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v1
+
+    - name: Verifica se tem alteração na pasta do terraform
+      id: git_check
+      run: |
+        if git diff --quiet HEAD~1 HEAD -- terraform/vm/; then
+          echo "mudou=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "mudou=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Terraform Init
+      if: steps.git_check.outputs.mudou == 'true'
+      working-directory: terraform/vm
+      run: terraform init
+
+    - name: Terraform Format
+      if: steps.git_check.outputs.mudou == 'true'
+      working-directory: terraform/vm
+      run: terraform fmt -check
+
+    - name: Terraform Format
+      run: terraform validate
