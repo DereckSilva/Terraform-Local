@@ -46,9 +46,9 @@ O laboratório é composto por três repositórios que atuam em conjunto.
 |---|---|
 | **Terraform-Local** (este) | Provisionamento da infraestrutura local, instalação do k3s e do Argo CD. |
 | [k8s-gitops](https://github.com/DereckSilva/k8s-gitops) | Manifests Kubernetes e estado desejado do cluster. |
-| [kasugai-alert](https://github.com/DereckSilva/kasugai-alert) | Aplicação de estudo, testes, imagem Docker e pipeline do GitHub Actions. |
+| [kasugai-hub](https://github.com/DereckSilva/kasugai-hub) | Aplicação de estudo, testes, imagem Docker e pipeline do GitHub Actions. |
 
-O Kasugai Alert será a aplicação utilizada para praticar a entrega contínua no laboratório. O GitHub Actions publicará a imagem no Docker Hub e atualizará a versão no k8s-gitops. O Argo CD sincronizará os manifests no cluster provisionado por este repositório.
+O Kasugai Hub será a aplicação utilizada para praticar a entrega contínua no laboratório. O GitHub Actions publicará a imagem no Docker Hub e atualizará a versão no k8s-gitops. O Argo CD sincronizará os manifests no cluster provisionado por este repositório.
 
 ```
 ┌────────────────────────── Máquina local (host) ──────────────────────────┐
@@ -176,7 +176,7 @@ Todo o laboratório roda dentro de uma VM criada na máquina local. Assim o host
 
 O planejamento do projeto inteiro (infraestrutura, GitOps e aplicação) fica num único quadro:
 
-**[Kasugai Alert - quadro de entrega (GitHub Projects)](https://github.com/users/DereckSilva/projects/4/views/4)**
+**[Kasugai Hub - quadro de entrega (GitHub Projects)](https://github.com/users/DereckSilva/projects/4/views/4)**
 
 Cada tarefa é uma issue no repositório onde o trabalho acontece, com uma label de fase. A ordem de execução é definida pelas dependências **"blocked by"** de cada issue: uma tarefa só deve começar quando as issues que a bloqueiam estiverem fechadas.
 
@@ -188,8 +188,8 @@ flowchart LR
     subgraph K8["k8s-gitops"]
         B5["5 Cluster: ArgoCD, storage, cert-manager"] --> B51["5.1 Vault com k8s auth"] --> B52["Banco e deploy da aplicação"] --> B6["6 CD com ArgoCD"]
     end
-    subgraph APP["kasugai-alert"]
-        C1["1 Base"] --> C11["1.1 Prototipagem"] --> C2["2 Autenticação"] --> C3["3 E-mail"] --> C4["4 Despesas"] --> C5["5 Notificações"] --> C6["6 Testes e CI"]
+    subgraph APP["kasugai-hub"]
+        C1["3 Base, Inertia + React e prototipagem"] --> C2["4 Cadastro e acesso"] --> C3["5 Ordens e orçamentos"] --> C4["6 WhatsApp e prazos"] --> C6["7 Testes, CI e CD"]
     end
     A4 --> B5
     C6 -->|"imagem no Docker Hub"| B52
@@ -199,7 +199,7 @@ flowchart LR
 | --- | --- | --- |
 | [Terraform-Local](https://github.com/DereckSilva/Terraform-Local) | VMs no KVM, cluster k3s e Redis | [ver issues](https://github.com/DereckSilva/Terraform-Local/issues?q=is%3Aissue) |
 | [k8s-gitops](https://github.com/DereckSilva/k8s-gitops) | Manifests, ArgoCD, Vault e deploy | [ver issues](https://github.com/DereckSilva/k8s-gitops/issues?q=is%3Aissue) |
-| [kasugai-alert](https://github.com/DereckSilva/kasugai-alert) | Aplicação Laravel + Blade e pipeline de CI | [ver issues](https://github.com/DereckSilva/kasugai-alert/issues?q=is%3Aissue) |
+| [kasugai-hub](https://github.com/DereckSilva/kasugai-hub) | Aplicação Laravel + Inertia + React e pipeline de CI | [ver issues](https://github.com/DereckSilva/kasugai-hub/issues?q=is%3Aissue) |
 
 ---
 
